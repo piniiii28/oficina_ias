@@ -1,0 +1,12 @@
+Prueba de 5 s · «oficina de ias»
+
+Tipografía
+  Archivo (Omnibus-Type), SIL Open Font License 1.1 — fonts/LICENSE.
+  Archivos woff2 del paquete npm @fontsource/archivo 5.3.1.
+
+Música y efectos
+  Sintetizados en código (numpy/scipy) en mix.py; sin muestras de terceros.
+  Algunos efectos usan core/audio/sfx.py de la biblioteca Lemo-Opuscar (MIT).
+
+Imagen
+  Dibujada en código (Canvas 2D) en index.html; sin imágenes de terceros.
