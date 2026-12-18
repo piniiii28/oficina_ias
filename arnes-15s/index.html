@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cierre · arnés de pana</title>
+<style>
+  @font-face { font-family: Fredoka; font-weight: 500; src: url(fonts/fredoka-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: Fredoka; font-weight: 600; src: url(fonts/fredoka-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: Fredoka; font-weight: 700; src: url(fonts/fredoka-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; background: #FBEFF3; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+// Pantalla final (10–15 s del video). Empieza 0.4 s antes, para el fundido con el último plano.
+// Modo ?chips=1: dibuja solo las etiquetas de los planos 1 y 2 (fondo transparente) para el montaje.
+const W = innerWidth || 1080, H = innerHeight || 1920;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+
+const PLUM = '#7A2E45', BLUE_INK = '#3E5F8A', PINK = '#F6C9D6', PINK_D = '#E58FA9', BLUE = '#C9DDF3', BLUE_D = '#7FA8D8';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const back = (x, s = 1.4) => { x -= 1; return x * x * ((s + 1) * x + s) + 1; };
+const k = (t, a, d = .3) => clamp((t - a) / d, 0, 1);
+
+function pill(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function text(s, x, y, size, weight, color, align = 'center') {
+  g.font = `${weight} ${size}px Fredoka`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(s, x, y);
+  const m = g.measureText(s); const x0 = align === 'center' ? x - m.width / 2 : x;
+  return { x0, y0: y - size * .8, x1: x0 + m.width, y1: y + size * .25 };
+}
+// huella de pata (decoración)
+function paw(x, y, s, color, a) {
+  g.save(); g.globalAlpha = a; g.fillStyle = color; g.translate(x, y); g.scale(s, s);
+  g.beginPath(); g.ellipse(0, 10, 16, 13, 0, 0, 7); g.fill();
+  for (const [dx, dy] of [[-17, -10], [-6, -20], [6, -20], [17, -10]]) { g.beginPath(); g.ellipse(dx, dy, 6, 7.5, 0, 0, 7); g.fill(); }
+  g.restore();
+}
+// elemento que entra subiendo con un pequeño rebote
+function enter(t, at, draw) {
+  const p = k(t, at, .35); if (p <= 0) return;
+  g.save(); g.globalAlpha = eo(Math.min(1, p * 1.6));
+  const dy = (1 - back(p)) * 60; g.translate(0, dy); draw(); g.restore();
+}
+
+let TXT = [];
+const img = new Image(); img.src = 'material/arneses_video.png';   // los dos arneses recortados del plano final del video de Gemini
+
+function fondo(t) {   // fondo pastel rosa → azul con manchas suaves y huellas
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#FBE3EA'); gr.addColorStop(.55, '#F7F2F6'); gr.addColorStop(1, '#DCE8F7');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const drift = t * 6;
+  g.fillStyle = 'rgba(246,201,214,.55)'; g.beginPath(); g.ellipse(80 + drift, 140, 300, 220, .3, 0, 7); g.fill();
+  g.fillStyle = 'rgba(201,221,243,.7)'; g.beginPath(); g.ellipse(W - 40 - drift, H - 160, 340, 260, -.4, 0, 7); g.fill();
+  g.fillStyle = 'rgba(201,221,243,.45)'; g.beginPath(); g.ellipse(W + 40, 520 + drift, 200, 160, 0, 0, 7); g.fill();
+
+  paw(120, 1810 - t * 6, 1.3, PINK_D, .35); paw(W - 110, 440 + t * 6, 1.1, BLUE_D, .35);
+}
+
+function chips(t) {   // fondo de los planos 1 y 2 con sus etiquetas (?chips=perro | gato); el video va en y 497–1423
+  fondo(0);
+  const VY = +(Q.get('vy') || 497), VH = +(Q.get('vh') || 926);   // ventana del video
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, VY - 12, W, VH + 24);
+  const gato = Q.get('chips') === 'gato';
+  const top = gato ? 'Rosa · Conejo' : 'Azul · Panda', bot = gato ? 'Para gatos' : 'Para perros';
+  const col = gato ? PINK : BLUE, ink = gato ? PLUM : BLUE_INK;
+  g.font = '700 64px Fredoka'; const w1 = g.measureText(top).width + 120;
+  g.shadowColor = 'rgba(80,40,60,.18)'; g.shadowBlur = 24; g.shadowOffsetY = 6;
+  pill((W - w1) / 2, 250, w1, 110, 55, 'rgba(255,255,255,.94)');
+  g.font = '600 50px Fredoka'; const w2 = g.measureText(bot).width + 150;
+  pill((W - w2) / 2, 1560, w2, 92, 46, col);
+  g.shadowColor = 'transparent';
+  text(top, W / 2, 327, 64, 700, ink);
+  paw((W - w2) / 2 + 55, 1606, .9, ink, .85);
+  text(bot, W / 2 + 28, 1622, 50, 600, ink);
+}
+
+function cierre(t) {
+  TXT = [];
+  fondo(t);
+  // título
+  enter(t, .3, () => { const b = text('Elige entre S y M', W / 2, 205, 104, 700, PLUM); TXT.push({ id: 'titulo', text: 'Elige entre S y M', ...b }); });
+
+  // los arneses del video (bordes difuminados, directo sobre el fondo pastel)
+  enter(t, .4, () => {
+    if (img.complete && img.naturalWidth) {
+      const dw = 980, dh = dw * img.naturalHeight / img.naturalWidth, cy = 600;
+      const zoom = 1 + .012 * t;                                // acercamiento lento
+      g.save(); g.translate(W / 2, cy); g.scale(zoom, zoom); g.drawImage(img, -dw / 2, -dh / 2, dw, dh); g.restore();
+    }
+  });
+
+  // tarjetas de talla
+  const talla = (at, y, letra, resto, col, ink) => enter(t, at, () => {
+    pill(90, y, W - 180, 200, 40, 'rgba(255,255,255,.92)');
+    g.beginPath(); g.arc(200, y + 100, 66, 0, 7); g.fillStyle = col; g.fill();
+    text(letra, 200, y + 128, 84, 700, ink);
+    const a = text(`Talla ${letra}:`, 300, y + 82, 50, 700, ink, 'left');
+    const b = text(resto, 300, y + 150, 40, 500, '#4A3A42', 'left');
+    TXT.push({ id: 'talla' + letra, text: `Talla ${letra}: ${resto}`, x0: a.x0, y0: a.y0, x1: Math.max(a.x1, b.x1), y1: b.y1 });
+  });
+  talla(.55, 975, 'S', 'Pecho 20–33 cm | Cuello 17–28 cm', PINK, PLUM);
+  talla(.65, 1200, 'M', 'Pecho 27–44 cm | Cuello 22–34 cm', BLUE, BLUE_INK);
+
+  // correa
+  enter(t, .75, () => {
+    g.font = '700 58px Fredoka'; const w = g.measureText('Correa: 180 cm').width + 120;
+    pill((W - w) / 2, 1440, w, 104, 52, BLUE);
+    const b = text('Correa: 180 cm', W / 2, 1512, 58, 700, BLUE_INK); TXT.push({ id: 'correa', text: 'Correa: 180 cm', ...b });
+  });
+  // incluye
+  enter(t, .85, () => {
+    pill(90, 1600, W - 180, 120, 60, PLUM);
+    const b = text('Incluye 1 arnés y 1 correa', W / 2, 1681, 56, 600, '#FFFFFF'); TXT.push({ id: 'incluye', text: 'Incluye 1 arnés y 1 correa', ...b });
+  });
+}
+
+window.DUR = 5.4;
+window.render = t => (Q.get('chips') ? chips(t) : cierre(t));
+window.TEXTS = t => { window.render(t); return TXT; };
+// golpes para el mezclador (tiempo local del cierre)
+window.EV = [.3, .4, .55, .65, .75, .85].map((t, i) => ({ t, type: 'pop', i }));
+
+await Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px Fredoka`)));
+await img.decode().catch(() => {});
+window.render(0);
+window.READY = true;
+</script>
+</body>
+</html>

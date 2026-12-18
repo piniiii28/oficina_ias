@@ -1,0 +1,14 @@
+Anuncio de 15 s · arnés de pana
+
+Video
+  material/video1.mp4 y material/video2.mp4: material del usuario, generado por él con Gemini (Google).
+  material/producto.webp: foto de producto del usuario.
+  material/arneses_video.png: los dos arneses recortados del plano final de arnez_mascotas.mp4 (Gemini, del usuario).
+  Pantalla final y fondos dibujados en código (Canvas 2D) en index.html.
+
+Tipografía
+  Fredoka, SIL Open Font License 1.1 — fonts/LICENSE-fredoka. Archivos woff2 del paquete npm @fontsource/fredoka.
+
+Música y efectos
+  Sintetizados en código (numpy/scipy) en mix.py; sin muestras de terceros.
+  Algunos efectos usan core/audio/sfx.py de la biblioteca Lemo-Opuscar (MIT).

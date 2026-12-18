@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Arnés de pana · vista de frente (concepto)</title>
+<style>
+  @font-face { font-family: Fredoka; font-weight: 500; src: url(../fonts/fredoka-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: Fredoka; font-weight: 600; src: url(../fonts/fredoka-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: Fredoka; font-weight: 700; src: url(../fonts/fredoka-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; background: #FBEFF3; }
+  svg { display: block; font-family: Fredoka, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Ilustraciones conceptuales de cómo se ve el arnés de frente. ?v=gato | perro | ficha
+// Estructura del producto: espalda acolchada con carita de peluche y argolla; al frente solo tiras delgadas
+// de pana: una al cuello (broche gris) y otra alrededor del pecho (broche gris), unidas por una tira central.
+const V = new URLSearchParams(location.search).get('v') || 'gato';
+
+const ARNES = {
+  rosa: { base: '#EDB3C3', dark: '#CF8199', rib: '#F7D0DB' },
+  azul: { base: '#A9CBEB', dark: '#7099C6', rib: '#CFE2F5' },
+};
+const GRIS = '#BDBCC2', GRIS_D = '#8E8D95';
+
+function defs() {
+  return `<defs>
+    ${Object.entries(ARNES).map(([k, c]) => `
+    <pattern id="rib-${k}" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="${c.base}"/><rect x="1" width="2.4" height="7" fill="${c.rib}"/>
+    </pattern>`).join('')}
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBE3EA"/><stop offset=".55" stop-color="#F7F2F6"/><stop offset="1" stop-color="#DCE8F7"/>
+    </linearGradient>
+    <radialGradient id="metal" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C9CCD2"/><stop offset="1" stop-color="#8F949C"/></radialGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#7A2E45" flood-opacity=".12"/></filter>
+  </defs>`;
+}
+
+// tira de pana: contorno oscuro + relleno acanalado
+const tira = (d, c, w) => `<path d="${d}" fill="none" stroke="${ARNES[c].dark}" stroke-width="${w + 6}" stroke-linecap="round"/>
+  <path d="${d}" fill="none" stroke="url(#rib-${c})" stroke-width="${w}" stroke-linecap="round"/>`;
+// broche de cierre (side-release) gris
+const broche = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})">
+  <rect x="-34" y="-24" width="68" height="48" rx="11" fill="${GRIS}" stroke="${GRIS_D}" stroke-width="3"/>
+  <rect x="-6" y="-24" width="12" height="48" fill="${GRIS_D}" opacity=".45"/>
+  <rect x="-26" y="-12" width="14" height="24" rx="4" fill="${GRIS_D}" opacity=".55"/>
+  <rect x="12" y="-12" width="14" height="24" rx="4" fill="${GRIS_D}" opacity=".55"/></g>`;
+// pasador regulable (tri-glide) gris
+const pasador = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})">
+  <rect x="-15" y="-27" width="30" height="54" rx="7" fill="${GRIS}" stroke="${GRIS_D}" stroke-width="3"/>
+  <rect x="-9" y="-19" width="18" height="10" rx="3" fill="${GRIS_D}" opacity=".5"/><rect x="-9" y="9" width="18" height="10" rx="3" fill="${GRIS_D}" opacity=".5"/></g>`;
+
+// el arnés visto de frente (mismas medidas para gato y perro, en el lienzo base de 1080).
+// Según el video del producto real: la pieza acolchada cubre la espalda y baja por los lados (hombros);
+// al frente solo hay dos tiras delgadas, la del cuello (broche) y la del pecho, por detrás de las patas.
+// No hay tira central en el pecho.
+const ala = (s, c) => {             // costado acolchado: pana por fuera, ribete de malla blanca
+  const X = x => 540 + s * (x - 540);
+  const d = `M ${X(410)} 585 C ${X(365)} 635 ${X(335)} 700 ${X(328)} 770 L ${X(398)} 792 C ${X(400)} 725 ${X(425)} 665 ${X(470)} 615 Z`;
+  return `<path d="${d}" fill="#FFFFFF" stroke="${ARNES[c].dark}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="${d}" fill="url(#rib-${c})" transform="translate(${X(540) - 540 + s * 4} 0)" stroke="${ARNES[c].dark}" stroke-width="3" stroke-linejoin="round" opacity=".97"/>`;
+};
+function arnesFrente(c) {
+  return {
+    atras: // tira del pecho: pasa por detrás de las patas delanteras y une los dos costados
+      tira('M 360 778 Q 540 850 720 778', c, 30) + pasador(470, 812, 74),
+    centro: ala(-1, c) + ala(1, c),
+    cuello:
+      tira('M 405 580 Q 540 665 675 580', c, 30) + broche(470, 612, 17) + pasador(620, 610, -19),
+  };
+}
+
+const LINEA = 5;
+function gato(c) {
+  const B = '#FFFDFB', L = '#D3C7CD', ROSA = '#F4B8C6';
+  const h = arnesFrente(c);
+  const oreja = s => `<path d="M ${540 + s * 145} 300 L ${540 + s * 130} 155 L ${540 + s * 40} 245 Z" fill="${B}" stroke="${L}" stroke-width="${LINEA}" stroke-linejoin="round"/>
+    <path d="M ${540 + s * 128} 272 L ${540 + s * 121} 190 L ${540 + s * 70} 240 Z" fill="${ROSA}" stroke-linejoin="round" stroke="${ROSA}" stroke-width="8"/>`;
+  const ojo = s => `<ellipse cx="${540 + s * 62}" cy="400" rx="27" ry="33" fill="#9CC49A" stroke="#6E8F6C" stroke-width="3"/>
+    <ellipse cx="${540 + s * 62}" cy="402" rx="9" ry="23" fill="#2E2A2C"/><circle cx="${540 + s * 62 + 8}" cy="388" r="7" fill="#fff"/>`;
+  const bigotes = s => [0, 1, 2].map(i => `<path d="M ${540 + s * 80} ${470 + i * 12} q ${s * 60} ${-8 + i * 8} ${s * 120} ${-14 + i * 14}" fill="none" stroke="#BFB2B8" stroke-width="3" stroke-linecap="round"/>`).join('');
+  return `
+    <path d="M 720 985 C 880 960 880 830 790 800" fill="none" stroke="${L}" stroke-width="54" stroke-linecap="round"/>
+    <path d="M 720 985 C 880 960 880 830 790 800" fill="none" stroke="${B}" stroke-width="44" stroke-linecap="round"/>
+    <ellipse cx="540" cy="790" rx="215" ry="240" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="540" cy="600" rx="150" ry="110" fill="${B}"/>
+    ${h.atras}
+    <rect x="452" y="760" width="66" height="235" rx="33" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <rect x="562" y="760" width="66" height="235" rx="33" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="483" cy="995" rx="50" ry="27" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="597" cy="995" rx="50" ry="27" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    ${h.centro}${h.cuello}
+    ${oreja(-1)}${oreja(1)}
+    <circle cx="540" cy="400" r="175" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="438" cy="462" rx="34" ry="20" fill="${ROSA}" opacity=".55"/><ellipse cx="642" cy="462" rx="34" ry="20" fill="${ROSA}" opacity=".55"/>
+    ${ojo(-1)}${ojo(1)}
+    <path d="M 526 448 L 554 448 L 540 464 Z" fill="#E58FA9" stroke="#E58FA9" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M 540 466 q -2 16 -22 18 M 540 466 q 2 16 22 18" fill="none" stroke="#9B8790" stroke-width="4" stroke-linecap="round"/>
+    ${bigotes(-1)}${bigotes(1)}`;
+}
+
+function perro(c) {
+  const B = '#F6E7CF', L = '#D9BF96', OREJA = '#E9CFA6';
+  const h = arnesFrente(c);
+  const mecha = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${B}"/>`;
+  // contorno esponjoso: círculos alrededor de la cabeza
+  const pelo = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; return mecha(540 + Math.cos(a) * 165, 400 + Math.sin(a) * 160, 34); }).join('');
+  const peloL = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; return `<circle cx="${540 + Math.cos(a) * 165}" cy="${400 + Math.sin(a) * 160}" r="${34 + 2.5}" fill="${L}"/>`; }).join('');
+  const oreja = s => `<g transform="rotate(${s * -18} ${540 + s * 175} 330)"><ellipse cx="${540 + s * 175}" cy="420" rx="62" ry="120" fill="${L}"/><ellipse cx="${540 + s * 175}" cy="420" rx="57" ry="115" fill="${OREJA}"/></g>`;
+  const ojo = s => `<circle cx="${540 + s * 62}" cy="390" r="24" fill="#2E2420"/><circle cx="${540 + s * 62 + 8}" cy="381" r="8" fill="#fff"/>`;
+  return `
+    <ellipse cx="540" cy="790" rx="220" ry="240" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="540" cy="600" rx="155" ry="110" fill="${B}"/>
+    ${h.atras}
+    <rect x="450" y="760" width="68" height="235" rx="34" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <rect x="562" y="760" width="68" height="235" rx="34" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="482" cy="995" rx="52" ry="28" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    <ellipse cx="598" cy="995" rx="52" ry="28" fill="${B}" stroke="${L}" stroke-width="${LINEA}"/>
+    ${h.centro}${h.cuello}
+    ${peloL}${pelo}
+    <circle cx="540" cy="400" r="165" fill="${B}"/>
+    ${oreja(-1)}${oreja(1)}
+    <ellipse cx="540" cy="465" rx="82" ry="62" fill="#FFF6E8"/>
+    ${ojo(-1)}${ojo(1)}
+    <ellipse cx="540" cy="440" rx="26" ry="18" fill="#2E2420"/><ellipse cx="533" cy="434" rx="7" ry="4" fill="#fff" opacity=".6"/>
+    <path d="M 540 458 q -4 22 -28 22 M 540 458 q 4 22 28 22" fill="none" stroke="#7A5E50" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 522 486 q 18 40 36 0 Z" fill="#F08FA6" stroke="#D9708A" stroke-width="3"/>
+    <ellipse cx="452" cy="455" rx="28" ry="16" fill="#F4B8C6" opacity=".45"/><ellipse cx="628" cy="455" rx="28" ry="16" fill="#F4B8C6" opacity=".45"/>`;
+}
+
+// vista de la espalda (recuadro de la ficha): acolchado, carita de conejo, argolla y mosquetón
+function espalda(c) {
+  const k = ARNES[c];
+  return `
+    <path d="M -150 -40 Q 0 -95 150 -40 L 120 115 Q 0 150 -120 115 Z" fill="#FFFFFF" stroke="${k.dark}" stroke-width="4"/>
+    <path d="M -138 -32 Q 0 -84 138 -32 L 110 104 Q 0 136 -110 104 Z" fill="url(#rib-${c})" stroke="${k.dark}" stroke-width="3"/>
+    ${tira('M -150 -30 L -215 -60', c, 26)}${tira('M 150 -30 L 215 -60', c, 26)}
+    ${tira('M -122 100 L -200 140', c, 26)}${tira('M 122 100 L 200 140', c, 26)}
+    <circle cx="0" cy="92" r="20" fill="none" stroke="url(#metal)" stroke-width="9"/>
+    <path d="M -10 108 L -14 160 Q 0 176 14 160 L 10 108" fill="#C9CCD2" stroke="#8F949C" stroke-width="3"/>
+    <g transform="translate(0 6)">
+      <ellipse cx="-30" cy="-74" rx="20" ry="46" fill="#FFFFFF" stroke="#E2D8DC" stroke-width="3"/><ellipse cx="-30" cy="-70" rx="9" ry="30" fill="#F4B8C6"/>
+      <ellipse cx="30" cy="-74" rx="20" ry="46" fill="#FFFFFF" stroke="#E2D8DC" stroke-width="3"/><ellipse cx="30" cy="-70" rx="9" ry="30" fill="#F4B8C6"/>
+      <ellipse cx="0" cy="0" rx="78" ry="62" fill="#FFFFFF" stroke="#E2D8DC" stroke-width="3"/>
+      <circle cx="-26" cy="-4" r="7" fill="#5B4148"/><circle cx="26" cy="-4" r="7" fill="#5B4148"/>
+      <ellipse cx="-46" cy="16" rx="14" ry="9" fill="#F4B8C6"/><ellipse cx="46" cy="16" rx="14" ry="9" fill="#F4B8C6"/>
+      <ellipse cx="0" cy="10" rx="6" ry="4" fill="#E58FA9"/></g>`;
+}
+
+const fondo = (w, h) => `<rect width="${w}" height="${h}" fill="url(#fondo)"/>
+  <ellipse cx="80" cy="120" rx="300" ry="220" fill="#F6C9D6" opacity=".55"/>
+  <ellipse cx="${w - 40}" cy="${h - 140}" rx="340" ry="260" fill="#C9DDF3" opacity=".7"/>`;
+const etiqueta = (x, y, txt, col, ink, w) => `<g filter="url(#sombra)"><rect x="${x}" y="${y}" width="${w}" height="76" rx="38" fill="${col}"/></g>
+  <text x="${x + w / 2}" y="${y + 51}" font-size="38" font-weight="700" fill="${ink}" text-anchor="middle">${txt}</text>`;
+
+function escena(v) {
+  if (v === 'gato' || v === 'perro') {
+    const gatoV = v === 'gato';
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">${defs()}${fondo(1080, 1080)}
+      <g transform="translate(90 70) scale(.84)">${gatoV ? gato('rosa') : perro('azul')}</g>
+      ${etiqueta(gatoV ? 300 : 315, 975, gatoV ? 'Rosa · Conejo · de frente' : 'Azul · Panda · de frente', gatoV ? '#FFFFFF' : '#FFFFFF', gatoV ? '#7A2E45' : '#3E5F8A', gatoV ? 480 : 450)}
+      <text x="1050" y="1060" font-size="20" font-weight="500" fill="#9A8A92" text-anchor="end">Ilustración conceptual</text></svg>`;
+  }
+  // ficha: gato de frente con las partes señaladas + recuadro de la espalda
+  const W = 1080, H = 1350, PLUM = '#7A2E45';
+  const s = .74, ox = 140, oy = 175;                       // gato escalado y su origen
+  const P = (x, y) => [ox + x * s, oy + y * s];             // punto del gato → lienzo
+  const nota = (txt1, txt2, lx, ly, px, py, izq) => {
+    const [x, y] = P(px, py), tx = izq ? lx + 250 : lx;
+    return `<path d="M ${izq ? lx + 262 : lx - 12} ${ly - 12} L ${x} ${y}" stroke="${PLUM}" stroke-width="3" fill="none" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${PLUM}" stroke-width="4"/>
+      <text x="${tx}" y="${ly - 22}" font-size="31" font-weight="700" fill="${PLUM}" text-anchor="${izq ? 'end' : 'start'}">${txt1}</text>
+      <text x="${tx}" y="${ly + 14}" font-size="26" font-weight="500" fill="#5A4A52" text-anchor="${izq ? 'end' : 'start'}">${txt2}</text>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs()}${fondo(W, H)}
+    <text x="540" y="110" font-size="70" font-weight="700" fill="${PLUM}" text-anchor="middle">Así se ve de frente</text>
+    <g transform="translate(${ox} ${oy}) scale(${s})">${gato('rosa')}</g>
+    ${nota('Broche de cierre', 'en el cuello', 30, 470, 470, 612, true)}
+    ${nota('Tira del cuello', 'delgada y regulable', 800, 440, 620, 610, false)}
+    ${nota('Acolchado de pana', 'baja por los hombros', 800, 690, 690, 690, false)}
+    ${nota('Tira del pecho', 'por detrás de las patas', 30, 760, 540, 836, true)}
+    <g filter="url(#sombra)"><rect x="90" y="1000" width="900" height="300" rx="40" fill="#FFFFFF"/></g>
+    <g transform="translate(330 1140) scale(.82)">${espalda('rosa')}</g>
+    <text x="560" y="1100" font-size="34" font-weight="700" fill="${PLUM}">Por la espalda</text>
+    <text x="560" y="1146" font-size="27" font-weight="500" fill="#5A4A52">Pana por fuera, malla por dentro,</text>
+    <text x="560" y="1182" font-size="27" font-weight="500" fill="#5A4A52">carita de peluche y argolla</text>
+    <text x="560" y="1218" font-size="27" font-weight="500" fill="#5A4A52">para la correa.</text>
+    <text x="1050" y="1335" font-size="20" font-weight="500" fill="#9A8A92" text-anchor="end">Ilustración conceptual</text></svg>`;
+}
+
+document.getElementById('root').innerHTML = escena(V);
+document.fonts.ready.then(() => Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px Fredoka`)))).then(() => { window.READY = true; });
+</script>
+</body>
+</html>
